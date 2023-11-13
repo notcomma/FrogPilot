@@ -116,7 +116,7 @@ class Controls:
 
     # Set "Always On Lateral" conditions
     self.always_on_lateral = self.params.get_bool("AlwaysOnLateral")
-    self.always_on_lateral_main = self.params.get_bool("AlwaysOnLateralMain")
+    self.always_on_lateral_main = self.params.get_bool("AlwaysOnLateralMain") and self.params_memory.get_bool("EnableCruise")
     self.lateral_allowed = False
     if self.always_on_lateral:
       self.CP.alternativeExperience |= ALTERNATIVE_EXPERIENCE.ALWAYS_ON_LATERAL
