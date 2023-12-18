@@ -114,6 +114,24 @@ private:
   QPushButton btn;
 };
 
+class ButtonIconControl : public AbstractControl {
+  Q_OBJECT
+
+public:
+  ButtonIconControl(const QString &title, const QString &text, const QString &desc = "", const QString &icon = "", QWidget *parent = nullptr);
+  inline void setText(const QString &text) { btn.setText(text); }
+  inline QString text() const { return btn.text(); }
+
+signals:
+  void clicked();
+
+public slots:
+  void setEnabled(bool enabled) { btn.setEnabled(enabled); }
+
+private:
+  QPushButton btn;
+};
+
 class ToggleControl : public AbstractControl {
   Q_OBJECT
 
@@ -229,22 +247,18 @@ class ParamValueControl : public ParamControl {
 
 public:
   ParamValueControl(const QString &param, const QString &title, const QString &desc, const QString &icon, 
-                    int minimumValue, int maximumValue, const std::function<QString(int)>& labelFormatter, QWidget *parent = nullptr, bool loop = false)
+                    int minimumValue, int maximumValue, const std::function<QString(int)> &labelFormatter, QWidget *parent = nullptr)
     : ParamControl(param, title, desc, icon, parent), key(param.toStdString()), 
-      minimumValue(minimumValue), maximumValue(maximumValue), loop(loop),
+      minimumValue(minimumValue), maximumValue(maximumValue),
       labelGenerator(labelFormatter), valueLabel(new QLabel(this)) {
-    value = std::clamp(std::stoi(params.get(key)), minimumValue, maximumValue);
     setupLayout();
-    updateValueLabel();
   }
 
   ParamValueControl(const QString &param, const QString &title, const QString &desc, const QString &icon, 
                     int minimumValue, int maximumValue, const std::map<int, QString> &customLabels, QWidget *parent = nullptr, bool loop = true)
-    : ParamValueControl(param, title, desc, icon, minimumValue, maximumValue, 
-                        [customLabels](int val) {
-                          auto it = customLabels.find(val);
-                          return it != customLabels.end() ? it->second : QString::number(val);
-                        }, parent, loop) {}
+    : ParamValueControl(param, title, desc, icon, minimumValue, maximumValue, [customLabels](int val) {
+                        auto it = customLabels.find(val);return it != customLabels.end() ? it->second : QString::number(val); 
+                        }, parent) {}
 
 signals:
   void valueChanged();
@@ -262,10 +276,18 @@ public:
     refresh();
   }
 
+  void setTitle(const QString &title) {
+    title_label->setText(title);
+  }
+
+protected:
+  void showEvent(QShowEvent *event) override {
+    ParamControl::showEvent(event);
+    refresh();
+  }
+
 private:
   void setupLayout() {
-    hlayout->setContentsMargins(0, 0, 10, 0);
-    hlayout->setSpacing(10);
     hlayout->addWidget(valueLabel);
     hlayout->addSpacing(10);
     hlayout->addWidget(createButton("-", [this]{ adjustValue(-1); }));
