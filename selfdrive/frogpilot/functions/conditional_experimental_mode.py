@@ -47,9 +47,9 @@ class ConditionalExperimentalMode:
 
     self.experimental_mode = False
 
-    self.previous_ego_speed = 0
-    self.previous_lead_speed = 0
-    self.previous_status_bar = 0
+    self.previous_v_ego = 0
+    self.previous_v_lead = 0
+    self.previous_status_value = 0
     self.status_value = 0
 
     self.curvature_gmac = GenericMovingAverageCalculator(window_size=SLOW_DOWN_WINDOW_SIZE)
@@ -79,13 +79,13 @@ class ConditionalExperimentalMode:
       self.experimental_mode = False
 
     # Set parameter for on-road status bar
-    status_bar = overridden if overridden in (1, 2, 3, 4) else (self.status_value if self.status_value >= 5 and self.experimental_mode else 0)
-    if status_bar != self.previous_status_bar:
-      self.previous_status_bar = status_bar
-      self.params_memory.put_int("CEStatus", status_bar)
+    status_value = overridden if overridden in (1, 2, 3, 4) else (self.status_value if self.status_value >= 5 and self.experimental_mode else 0)
+    if status_value != self.previous_status_value:
+      self.previous_status_value = status_value
+      self.params_memory.put_int("CEStatus", status_value)
 
-    self.previous_ego_speed = v_ego
-    self.previous_lead_speed = v_lead
+    self.previous_v_ego = v_ego
+    self.previous_v_lead = v_lead
 
   # Check conditions for the appropriate state of Experimental Mode
   def check_conditions(self, carState, frogpilotNavigation, lead, lead_distance, modelData, speed_difference, standstill, v_ego, v_lead, mtsc_offset, vtsc_offset):
@@ -93,9 +93,9 @@ class ConditionalExperimentalMode:
       return self.experimental_mode
 
     # Prevent Experimental Mode from deactivating for a red light/stop sign so we don't accidentally run it
-    stopping_for_light = v_ego <= self.previous_ego_speed and self.status_value == 12
-    if stopping_for_light and self.experimental_mode:
-      return True
+    # stopping_for_light = v_ego <= self.previous_v_ego and self.status_value == 12
+    # if stopping_for_light and self.experimental_mode:
+      # return True
 
     # Navigation check
     if self.navigation and modelData.navEnabled and frogpilotNavigation.navigationConditionMet:
@@ -156,7 +156,7 @@ class ConditionalExperimentalMode:
 
   def stop_sign_and_light(self, carState, lead, lead_distance, modelData, v_ego, v_lead):
     # Check if lead is present and either slowing down or stopped
-    following_lead = lead and ((v_lead < self.previous_lead_speed) or (v_lead < 1))
+    following_lead = self.previous_v_lead > v_lead or v_lead < 1
 
     # Check if the car is turning
     turning = abs(carState.steeringAngleDeg) >= TURN_ANGLE
@@ -166,8 +166,8 @@ class ConditionalExperimentalMode:
     model_stopping = modelData.position.x[TRAJECTORY_SIZE - 1] < interp(v_ego * 3.6, SLOW_DOWN_BP, SLOW_DOWN_DISTANCE)
 
     # Add data to slow down GMAC
-    self.slow_down_gmac.add_data(model_check and model_stopping and not following_lead and not turning)
-    return self.slow_down_gmac.get_moving_average() >= SLOW_DOWN_PROB
+    self.slow_down_gmac.add_data(model_check and model_stopping)
+    return self.slow_down_gmac.get_moving_average() >= SLOW_DOWN_PROB and not following_lead and not turning
 
   def update_frogpilot_params(self):
     self.curves = self.params.get_bool("CECurves")
