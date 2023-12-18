@@ -114,6 +114,24 @@ private:
   QPushButton btn;
 };
 
+class ButtonIconControl : public AbstractControl {
+  Q_OBJECT
+
+public:
+  ButtonIconControl(const QString &title, const QString &text, const QString &desc = "", const QString &icon = "", QWidget *parent = nullptr);
+  inline void setText(const QString &text) { btn.setText(text); }
+  inline QString text() const { return btn.text(); }
+
+signals:
+  void clicked();
+
+public slots:
+  void setEnabled(bool enabled) { btn.setEnabled(enabled); }
+
+private:
+  QPushButton btn;
+};
+
 class ToggleControl : public AbstractControl {
   Q_OBJECT
 
@@ -232,7 +250,8 @@ public:
                     int minimumValue, int maximumValue, const std::function<QString(int)>& labelFormatter, QWidget *parent = nullptr, bool loop = false)
     : ParamControl(param, title, desc, icon, parent), key(param.toStdString()), 
       minimumValue(minimumValue), maximumValue(maximumValue), loop(loop),
-      labelGenerator(labelFormatter), valueLabel(new QLabel(this)) {
+      labelGenerator(labelFormatter), valueLabel(new QLabel(this)),
+      title(title), description(desc) {
     value = std::clamp(std::stoi(params.get(key)), minimumValue, maximumValue);
     setupLayout();
     updateValueLabel();
@@ -260,6 +279,10 @@ public:
     maximumValue = maxVal;
     labelGenerator = std::move(newLabelFormatter);
     refresh();
+  }
+
+  void updateTitle(const QString &newTitle) {
+    title_label->setText(newTitle);
   }
 
 private:
@@ -304,6 +327,8 @@ private:
   std::function<QString(int)> labelGenerator;
   std::string key;
   QLabel *valueLabel;
+  QString description;
+  QString title;
   Params params;
 
   const QString buttonStyle = R"(

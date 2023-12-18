@@ -221,9 +221,9 @@ OffroadHome::OffroadHome(QWidget* parent) : QFrame(parent) {
   // Set the model name
   std::map<int, QString> MODEL_NAME {
     {0, "Blue Diamond"},
-    {1, "Farmville"},
-    {2, "New Lemon Pie"},
-    {3, "Blue Diamond V1"},
+    {1, "Blue Diamond V1"},
+    {2, "Farmville"},
+    {3, "New Lemon Pie"},
   };
 
   modelName = MODEL_NAME[params.getInt("Model")];
