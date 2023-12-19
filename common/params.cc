@@ -229,7 +229,7 @@ std::unordered_map<std::string, uint32_t> keys = {
     {"BlindSpotPath", PERSISTENT},
     {"CameraFPS", PERSISTENT},
     {"CameraView", PERSISTENT},
-    {"CarBrand", PERSISTENT},
+    {"CarMake", PERSISTENT},
     {"CarModel", PERSISTENT},
     {"CarSpeedLimit", PERSISTENT},
     {"CECurves", PERSISTENT},
