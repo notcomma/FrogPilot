@@ -160,7 +160,7 @@ FrogPilotControlsPanel::FrogPilotControlsPanel(SettingsWindow *parent) : ListWid
 
     } else if (param == "Model") {
       modelSelectorButton = new ButtonIconControl(tr("Model Selector"), tr("SELECT"), tr("Select your preferred openpilot model."), "../assets/offroad/icon_calibration.png");
-      const QStringList models = {"Blue Diamond V2", "Blue Diamond V1", "Farmville", "New Lemon Pie"};
+      const QStringList models = {"Blue Diamond V2", "Blue Diamond V1", "Farmville", "New Lemon Pie", "New Delhi"};
       connect(modelSelectorButton, &ButtonIconControl::clicked, this, [this, models](){
         const int currentModel = params.getInt("Model");
         const QString currentModelLabel = models[currentModel];

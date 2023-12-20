@@ -14,6 +14,7 @@ MODEL_NAME = {
   1: "blue-diamond-v1",
   2: "farmville",
   3: "new-lemon-pie",
+  4: "new-delhi",
 }
 
 def set_model_list_parameter(params):

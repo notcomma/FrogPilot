@@ -224,6 +224,7 @@ OffroadHome::OffroadHome(QWidget* parent) : QFrame(parent) {
     {1, "Blue Diamond V1"},
     {2, "Farmville"},
     {3, "New Lemon Pie"},
+    {4, "New Delhi"},
   };
 
   modelName = MODEL_NAME[params.getInt("Model")];
