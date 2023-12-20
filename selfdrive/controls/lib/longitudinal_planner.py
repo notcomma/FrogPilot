@@ -271,6 +271,7 @@ class LongitudinalPlanner:
     frogpilotLongitudinalPlan.greenLight = bool(self.green_light)
 
     frogpilotLongitudinalPlan.slcOverridden = self.override_slc
+    frogpilotLongitudinalPlan.slcOverriddenSpeed = self.overridden_speed
     frogpilotLongitudinalPlan.slcSpeedLimit = self.slc_target
     frogpilotLongitudinalPlan.slcSpeedLimitOffset = SpeedLimitController.offset
 
