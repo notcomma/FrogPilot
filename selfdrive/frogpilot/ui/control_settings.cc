@@ -315,24 +315,14 @@ void FrogPilotControlsPanel::updateMetric() {
       params.putInt("StoppingDistance", std::nearbyint(params.getInt("StoppingDistance") * distanceConversion));
     }
 
-    ParamValueControl *ceSpeedToggle = toggles["CESpeed"];
-    ParamValueControl *ceSpeedLeadToggle = toggles["CESpeedLead"];
+    ToggleControl *ceSpeedToggle = toggles["CESpeed"];
     ToggleControl *ceSignalToggle = toggles["CESignal"];
-    ParamValueControl *offset1Toggle = toggles["Offset1"];
-    ParamValueControl *offset2Toggle = toggles["Offset2"];
-    ParamValueControl *offset3Toggle = toggles["Offset3"];
-    ParamValueControl *offset4Toggle = toggles["Offset4"];
-    ParamValueControl *stoppingDistanceToggle = toggles["StoppingDistance"];
+    ToggleControl *offset1Toggle = toggles["Offset1"];
+    ToggleControl *offset2Toggle = toggles["Offset2"];
+    ToggleControl *offset3Toggle = toggles["Offset3"];
+    ToggleControl *offset4Toggle = toggles["Offset4"];
 
     if (isMetric) {
-      ceSpeedToggle->updateControl(0, 150, "kph");
-      ceSpeedLeadToggle->updateControl(0, 150, "kph");
-      offset1Toggle->updateControl(0, 150, "kph");
-      offset2Toggle->updateControl(0, 150, "kph");
-      offset3Toggle->updateControl(0, 150, "kph");
-      offset4Toggle->updateControl(0, 150, "kph");
-      stoppingDistanceToggle->updateControl(0, 5, "meters");
-
       ceSpeedToggle->setTitle("Turn Signal When Driving Below 90 kph");
       offset1Toggle->setTitle("Speed Limit Offset (0-34 kph)");
       offset2Toggle->setTitle("Speed Limit Offset (35-54 kph)");
@@ -345,14 +335,6 @@ void FrogPilotControlsPanel::updateMetric() {
       offset3Toggle->setDescription("Set speed limit offset for limits between 55-64 kph.");
       offset4Toggle->setDescription("Set speed limit offset for limits between 65-99 kph.");
     } else {
-      ceSpeedToggle->updateControl(0, 99, "mph");
-      ceSpeedLeadToggle->updateControl(0, 99, "mph");
-      offset1Toggle->updateControl(0, 99, "mph");
-      offset2Toggle->updateControl(0, 99, "mph");
-      offset3Toggle->updateControl(0, 99, "mph");
-      offset4Toggle->updateControl(0, 99, "mph");
-      stoppingDistanceToggle->updateControl(0, 10, "feet");
-
       ceSpeedToggle->setTitle("Turn Signal When Driving Below 55 mph");
       offset1Toggle->setTitle("Speed Limit Offset (0-34 mph)");
       offset2Toggle->setTitle("Speed Limit Offset (35-54 mph)");
@@ -365,15 +347,6 @@ void FrogPilotControlsPanel::updateMetric() {
       offset3Toggle->setDescription("Set speed limit offset for limits between 55-64 mph.");
       offset4Toggle->setDescription("Set speed limit offset for limits between 65-99 mph.");
     }
-
-    ceSignalToggle->refresh();
-    ceSpeedToggle->refresh();
-    ceSpeedLeadToggle->refresh();
-    offset1Toggle->refresh();
-    offset2Toggle->refresh();
-    offset3Toggle->refresh();
-    offset4Toggle->refresh();
-    stoppingDistanceToggle->refresh();
 
     previousIsMetric = isMetric;
   }).detach();
