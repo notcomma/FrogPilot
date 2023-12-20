@@ -281,7 +281,7 @@ public:
   }
 
   void updateValueLabel() {
-    int value = atoi(params.get(key).c_str());
+    int value = params.getInt(key);
     auto it = valueLabelMappings.find(value);
     QString text = it != valueLabelMappings.end() ? it->second : QString::number(value);
     if (!labelText.isEmpty()) {
@@ -326,14 +326,14 @@ private:
   }
 
   void updateValue(int increment) {
-    int value = atoi(params.get(key).c_str()) + increment;
+    int value = params.getInt(key) + increment;
     if (loop) {
       if (increment < 0 && value < minValue) value = maxValue;
       else if (increment > 0 && value > maxValue) value = minValue;
     } else {
       value = std::max(minValue, std::min(maxValue, value));
     }
-    params.put(key, std::to_string(value));
+    params.putInt(key, value);
     updateValueLabel();
     emit valueChanged();
   }
