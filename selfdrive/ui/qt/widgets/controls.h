@@ -274,10 +274,17 @@ public:
         toggle.hide();
       }
 
-  void updateControl(int newMinValue, int newMaxValue, const QString &newLabel) {
-    minValue = newMinValue;
-    maxValue = newMaxValue;
-    labelText = newLabel;
+  void updateValue(int increment) {
+    int value = params.getInt(key) + increment;
+    if (loop) {
+      if (increment < 0 && value < minValue) value = maxValue;
+      else if (increment > 0 && value > maxValue) value = minValue;
+    } else {
+      value = std::max(minValue, std::min(maxValue, value));
+    }
+    params.putInt(key, value);
+    updateValueLabel();
+    emit valueChanged();
   }
 
   void updateValueLabel() {
@@ -289,6 +296,12 @@ public:
     }
     valueLabel->setText(text);
     valueLabel->setStyleSheet("QLabel { color: #E0E879; }");
+  }
+
+  void updateControl(int newMinValue, int newMaxValue, const QString &newLabel) {
+    minValue = newMinValue;
+    maxValue = newMaxValue;
+    labelText = newLabel;
   }
 
 signals:
@@ -323,19 +336,6 @@ private:
       }
     )");
     return button;
-  }
-
-  void updateValue(int increment) {
-    int value = params.getInt(key) + increment;
-    if (loop) {
-      if (increment < 0 && value < minValue) value = maxValue;
-      else if (increment > 0 && value > maxValue) value = minValue;
-    } else {
-      value = std::max(minValue, std::min(maxValue, value));
-    }
-    params.putInt(key, value);
-    updateValueLabel();
-    emit valueChanged();
   }
 };
 
