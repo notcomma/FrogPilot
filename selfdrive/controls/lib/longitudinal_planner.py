@@ -271,7 +271,8 @@ class LongitudinalPlanner:
     frogpilotLongitudinalPlan.greenLight = bool(self.green_light)
 
     frogpilotLongitudinalPlan.slcOverridden = self.override_slc
-    frogpilotLongitudinalPlan.slcSpeedLimit = self.slc_target
+    frogpilotLongitudinalPlan.slcOverriddenSpeed = float(self.overridden_speed)
+    frogpilotLongitudinalPlan.slcSpeedLimit = float(self.slc_target)
     frogpilotLongitudinalPlan.slcSpeedLimitOffset = SpeedLimitController.offset
 
     frogpilotLongitudinalPlan.safeObstacleDistance = self.mpc.safe_obstacle_distance
@@ -288,7 +289,6 @@ class LongitudinalPlanner:
     # Pfeiferj's Map Turn Speed Controller
     if self.map_turn_speed_controller:
       self.mtsc_target = MapTurnSpeedController.target_speed(v_ego, carState.aEgo)
-      self.mtsc_target = np.nanmax([self.mtsc_target, MIN_TARGET_V])
 
       # Configure the offset value for the UI
       self.mtsc_target = max(0, int(v_cruise - self.mtsc_target))
@@ -314,6 +314,7 @@ class LongitudinalPlanner:
       if self.override_slc:
         self.slc_target = self.overridden_speed
     else:
+      self.overriden_speed = 0
       self.slc_target = v_cruise
 
     # Pfeiferj's Vision Turn Controller
