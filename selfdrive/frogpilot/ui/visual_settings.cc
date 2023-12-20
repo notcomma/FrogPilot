@@ -149,29 +149,16 @@ void FrogPilotVisualsPanel::updateMetric() {
       params.putInt("PathWidth", std::nearbyint(params.getInt("PathWidth") * speedConversion));
     }
 
-    ParamValueControl *laneLinesWidthToggle = toggles["LaneLinesWidth"];
-    ParamValueControl *roadEdgesWidthToggle = toggles["RoadEdgesWidth"];
-    ParamValueControl *pathWidthToggle = toggles["PathWidth"];
+    ToggleControl *laneLinesWidthToggle = toggles["LaneLinesWidth"];
+    ToggleControl *roadEdgesWidthToggle = toggles["RoadEdgesWidth"];
 
     if (isMetric) {
       laneLinesWidthToggle->setDescription("Customize the lane line width.\n\nDefault matches the Vienna average of 10 centimeters.");
       roadEdgesWidthToggle->setDescription("Customize the road edges width.\n\nDefault is 1/2 of the Vienna average lane line width of 10 centimeters.");
-
-      laneLinesWidthToggle->updateControl(0, 60, "centimeters");
-      roadEdgesWidthToggle->updateControl(0, 60, "centimeters");
-      pathWidthToggle->updateControl(0, 30, "meters");
     } else {
       laneLinesWidthToggle->setDescription("Customize the lane line width.\n\nDefault matches the MUTCD average of 4 inches.");
       roadEdgesWidthToggle->setDescription("Customize the road edges width.\n\nDefault is 1/2 of the MUTCD average lane line width of 4 inches.");
-
-      laneLinesWidthToggle->updateControl(0, 24, "inches");
-      roadEdgesWidthToggle->updateControl(0, 24, "inches");
-      pathWidthToggle->updateControl(0, 100, "feet");
     }
-
-    laneLinesWidthToggle->refresh();
-    roadEdgesWidthToggle->refresh();
-    pathWidthToggle->refresh();
 
     previousIsMetric = isMetric;
   }).detach();
