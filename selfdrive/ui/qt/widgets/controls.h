@@ -264,27 +264,11 @@ public:
         hlayout->addWidget(incrementButton);
 
         connect(decrementButton, &QPushButton::clicked, this, [=]() {
-          int value = atoi(params.get(key).c_str()) - 1;
-          if (loop && value < minValue) {
-            value = maxValue;
-          } else {
-            value = std::max(minValue, value);
-          }
-          params.put(key, std::to_string(value));
-          updateValueLabel();
-          emit valueChanged();
+          updateValue(-1);
         });
 
         connect(incrementButton, &QPushButton::clicked, this, [=]() {
-          int value = atoi(params.get(key).c_str()) + 1;
-          if (loop && value > maxValue) {
-            value = minValue;
-          } else {
-            value = std::min(maxValue, value);
-          }
-          params.put(key, std::to_string(value));
-          updateValueLabel();
-          emit valueChanged();
+          updateValue(1);
         });
 
         toggle.hide();
@@ -300,6 +284,9 @@ public:
     int value = atoi(params.get(key).c_str());
     auto it = valueLabelMappings.find(value);
     QString text = it != valueLabelMappings.end() ? it->second : QString::number(value);
+    if (!labelText.isEmpty()) {
+      text += " " + labelText;
+    }
     valueLabel->setText(text);
     valueLabel->setStyleSheet("QLabel { color: #E0E879; }");
   }
@@ -336,6 +323,19 @@ private:
       }
     )");
     return button;
+  }
+
+  void updateValue(int increment) {
+    int value = atoi(params.get(key).c_str()) + increment;
+    if (loop) {
+      if (increment < 0 && value < minValue) value = maxValue;
+      else if (increment > 0 && value > maxValue) value = minValue;
+    } else {
+      value = std::max(minValue, std::min(maxValue, value));
+    }
+    params.put(key, std::to_string(value));
+    updateValueLabel();
+    emit valueChanged();
   }
 };
 
