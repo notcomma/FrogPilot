@@ -96,7 +96,7 @@ FrogPilotControlsPanel::FrogPilotControlsPanel(SettingsWindow *parent) : ListWid
       });
       toggle = conditionalExperimentalToggle;
     } else if (param == "CESpeed" || param == "CESpeedLead") {
-      toggle = new ParamValueControl(param, title, desc, icon, 0, 99, [](int value) {return QString::number(value) + " mph";}, this);
+      toggle = new ParamValueControl(param, title, desc, icon, 0, 99, std::map<int, QString>(), this, false, "mph");
 
     } else if (param == "CustomPersonalities") {
       ParamManageControl *customPersonalitiesToggle = new ParamManageControl(param, title, desc, icon, this);
@@ -109,15 +109,16 @@ FrogPilotControlsPanel::FrogPilotControlsPanel(SettingsWindow *parent) : ListWid
       });
       toggle = customPersonalitiesToggle;
     } else if (param == "AggressiveFollow" || param == "StandardFollow" || param == "RelaxedFollow") {
-      toggle = new ParamValueControl(param, title, desc, icon, 10, 50, [](int value) {return QString::number(value / 10.0) + " seconds";}, this);
+      toggle = new ParamValueControl(param, title, desc, icon, 10, 50, std::map<int, QString>(), this, false, "seconds");
     } else if (param == "AggressiveJerk" || param == "StandardJerk" || param == "RelaxedJerk") {
-      toggle = new ParamValueControl(param, title, desc, icon, 1, 50, [](int value) {return QString::number(value / 10.0);}, this);
+      toggle = new ParamValueControl(param, title, desc, icon, 1, 50, std::map<int, QString>(), this, false);
 
     } else if (param == "DeviceShutdown") {
-      auto shutdownLabelGenerator = [](int value) -> QString {
-        return value == 0 ? "Instant" : value <= 3 ? QString::number(value * 15) + " mins" : QString::number(value - 3) + (value == 4 ? " hour" : " hours");
-      };
-      toggle = new ParamValueControl(param, title, desc, icon, 0, 33, shutdownLabelGenerator, this);
+      std::map<int, QString> shutdownLabels;
+      for (int i = 0; i <= 33; ++i) {
+        shutdownLabels[i] = i == 0 ? "Instant" : i <= 3 ? QString::number(i * 15) + " mins" : QString::number(i - 3) + (i == 4 ? " hour" : " hours");
+      }
+      toggle = new ParamValueControl(param, title, desc, icon, 0, 33, shutdownLabels, this, false);
 
     } else if (param == "FireTheBabysitter") {
       ParamManageControl *fireTheBabysitterToggle = new ParamManageControl(param, title, desc, icon, this);
@@ -154,7 +155,7 @@ FrogPilotControlsPanel::FrogPilotControlsPanel(SettingsWindow *parent) : ListWid
     } else if (param == "AccelerationProfile") {
       toggle = new ParamValueControl(param, title, desc, icon, 0, 2, {{0, "Standard"}, {1, "Eco"}, {2, "Sport"}}, this);
     } else if (param == "StoppingDistance") {
-      toggle = new ParamValueControl(param, title, desc, icon, 0, 10, [](int value) {return QString::number(value) + " feet";}, this);
+      toggle = new ParamValueControl(param, title, desc, icon, 0, 10, std::map<int, QString>(), this, false, "feet");
 
     } else if (param == "Model") {
       modelSelectorButton = new ButtonIconControl(tr("Model Selector"), tr("SELECT"), tr("Select your preferred openpilot model."), "../assets/offroad/icon_calibration.png");
@@ -189,8 +190,11 @@ FrogPilotControlsPanel::FrogPilotControlsPanel(SettingsWindow *parent) : ListWid
       });
       toggle = laneChangeToggle;
     } else if (param == "LaneChangeTime") {
-      auto laneChangeTimeLabelGenerator = [](int value) -> QString {return value == 0 ? "Instant" : QString::number(value / 2.0) + " seconds";};
-      toggle = new ParamValueControl(param, title, desc, icon, 0, 10, laneChangeTimeLabelGenerator, this);
+      std::map<int, QString> laneChangeTimeLabels;
+      for (int i = 0; i <= 10; ++i) {
+        laneChangeTimeLabels[i] = i == 0 ? "Instant" : QString::number(i / 2.0) + " seconds";
+      }
+      toggle = new ParamValueControl(param, title, desc, icon, 0, 10, laneChangeTimeLabels, this, false);
 
     } else if (param == "SpeedLimitController") {
       ParamManageControl *speedLimitControllerToggle = new ParamManageControl(param, title, desc, icon, this);
@@ -203,30 +207,31 @@ FrogPilotControlsPanel::FrogPilotControlsPanel(SettingsWindow *parent) : ListWid
       });
       toggle = speedLimitControllerToggle;
     } else if (param == "Offset1" || param == "Offset2" || param == "Offset3" || param == "Offset4") {
-      toggle = new ParamValueControl(param, title, desc, icon, 0, 99, [](int value) {return QString::number(value) + " mph";}, this);
+      toggle = new ParamValueControl(param, title, desc, icon, 0, 99, std::map<int, QString>(), this, false, "mph");
     } else if (param == "SLCFallback") {
       toggle = new ParamValueControl(param, title, desc, icon, 0, 2, {{0, "None"}, {1, "Experimental Mode"}, {2, "Previous Speed Limit"}}, this);
     } else if (param == "SLCPriority") {
-      auto slcPriorityLabelGenerator = [](int priority) -> QString {
-        return priority == 0 ? "Navigation, Dash, OSM" :
-               priority == 1 ? "Navigation, OSM, Dash" :
-               priority == 2 ? "Navigation, OSM" :
-               priority == 3 ? "Navigation, Dash" :
-               priority == 4 ? "Navigation" :
-               priority == 5 ? "OSM, Dash, Navigation" :
-               priority == 6 ? "OSM, Navigation, Dash" :
-               priority == 7 ? "OSM, Navigation" :
-               priority == 8 ? "OSM, Dash" :
-               priority == 9 ? "OSM" :
-               priority == 10 ? "Dash, Navigation, OSM" :
-               priority == 11 ? "Dash, OSM, Navigation" :
-               priority == 12 ? "Dash, OSM" :
-               priority == 13 ? "Dash, Navigation" :
-               priority == 14 ? "Dash" :
-               priority == 15 ? "Highest" :
-               "Lowest";
-      };
-      toggle = new ParamValueControl(param, title, desc, icon, 0, 16, slcPriorityLabelGenerator, this);
+      std::map<int, QString> slcPriorityLabels;
+      for (int priority = 0; priority <= 16; ++priority) {
+        slcPriorityLabels[priority] =
+          priority == 0 ? "Navigation, Dash, OSM" :
+          priority == 1 ? "Navigation, OSM, Dash" :
+          priority == 2 ? "Navigation, OSM" :
+          priority == 3 ? "Navigation, Dash" :
+          priority == 4 ? "Navigation" :
+          priority == 5 ? "OSM, Dash, Navigation" :
+          priority == 6 ? "OSM, Navigation, Dash" :
+          priority == 7 ? "OSM, Navigation" :
+          priority == 8 ? "OSM, Dash" :
+          priority == 9 ? "OSM" :
+          priority == 10 ? "Dash, Navigation, OSM" :
+          priority == 11 ? "Dash, OSM, Navigation" :
+          priority == 12 ? "Dash, OSM" :
+          priority == 13 ? "Dash, Navigation" :
+          priority == 14 ? "Dash" :
+          priority == 15 ? "Highest" : "Lowest";
+      }
+      toggle = new ParamValueControl(param, title, desc, icon, 0, 16, slcPriorityLabels, this);
 
     } else if (param == "VisionTurnControl") {
       ParamManageControl *visionTurnControlToggle = new ParamManageControl(param, title, desc, icon, this);
@@ -239,7 +244,7 @@ FrogPilotControlsPanel::FrogPilotControlsPanel(SettingsWindow *parent) : ListWid
       });
       toggle = visionTurnControlToggle;
     } else if (param == "CurveSensitivity" || param == "TurnAggressiveness") {
-      toggle = new ParamValueControl(param, title, desc, icon, 1, 200, [](int value) {return QString::number(value) + "%";}, this);
+      toggle = new ParamValueControl(param, title, desc, icon, 1, 200, std::map<int, QString>(), this, false, "%");
 
     } else {
       toggle = new ParamControl(param, title, desc, icon, this);
@@ -272,12 +277,6 @@ FrogPilotControlsPanel::FrogPilotControlsPanel(SettingsWindow *parent) : ListWid
       }
       paramsMemory.putBool("FrogPilotTogglesUpdated", true);
     });
-
-    if (ParamValueControl *paramValueToggle = static_cast<ParamValueControl *>(toggle)) {
-      connect(paramValueToggle, &ParamValueControl::valueChanged, this, [this]() {
-        paramsMemory.putBool("FrogPilotTogglesUpdated", true);
-      });
-    }
   }
 
   conditionalExperimentalKeys = {"CESpeed", "CESpeedLead", "CECurves", "CECurvesLead", "CESlowerLead", "CENavigation", "CEStopLights", "CESignal"};
@@ -304,30 +303,6 @@ void FrogPilotControlsPanel::updateMetric() {
 
     if (previousIsMetric == isMetric) return;
 
-    const auto refreshToggleControl = [](ToggleControl *control) {
-      if (ParamManageControl *paramManageControl = dynamic_cast<ParamManageControl*>(control)) {
-        paramManageControl->refresh();
-      } else if (ParamValueControl *paramValueControl = dynamic_cast<ParamValueControl*>(control)) {
-        paramValueControl->refresh();
-      }
-    };
-
-    const auto updateLabelGeneratorForControl = [](ToggleControl *control, int minVal, int maxVal, std::function<QString(int)> labelFormatter) {
-      if (ParamValueControl *paramValueControl = dynamic_cast<ParamValueControl*>(control)) {
-        paramValueControl->updateLabelGenerator(minVal, maxVal, labelFormatter);
-      }
-    };
-
-    const auto updateTitleAndDescription = [](ToggleControl *control, const QString &title, const QString &desc) {
-      if (ParamValueControl *paramValueControl = dynamic_cast<ParamValueControl*>(control)) {
-        paramValueControl->setTitle(title);
-        control->setDescription(desc);
-      } else if (ParamControl *paramControl = dynamic_cast<ParamControl*>(control)) {
-        paramControl->setTitle(title);
-        control->setDescription(desc);
-      }
-    };
-
     if (isMetric != previousIsMetric) {
       const double distanceConversion = isMetric ? FOOT_TO_METER : METER_TO_FOOT;
       const double speedConversion = isMetric ? MILE_TO_KM : KM_TO_MILE;
@@ -340,51 +315,65 @@ void FrogPilotControlsPanel::updateMetric() {
       params.putInt("StoppingDistance", std::nearbyint(params.getInt("StoppingDistance") * distanceConversion));
     }
 
-    ToggleControl *ceSpeedToggle = toggles["CESpeed"];
-    ToggleControl *ceSpeedLeadToggle = toggles["CESpeedLead"];
+    ParamValueControl *ceSpeedToggle = toggles["CESpeed"];
+    ParamValueControl *ceSpeedLeadToggle = toggles["CESpeedLead"];
     ToggleControl *ceSignalToggle = toggles["CESignal"];
-    ToggleControl *offset1Toggle = toggles["Offset1"];
-    ToggleControl *offset2Toggle = toggles["Offset2"];
-    ToggleControl *offset3Toggle = toggles["Offset3"];
-    ToggleControl *offset4Toggle = toggles["Offset4"];
-    ToggleControl *stoppingDistanceToggle = toggles["StoppingDistance"];
+    ParamValueControl *offset1Toggle = toggles["Offset1"];
+    ParamValueControl *offset2Toggle = toggles["Offset2"];
+    ParamValueControl *offset3Toggle = toggles["Offset3"];
+    ParamValueControl *offset4Toggle = toggles["Offset4"];
+    ParamValueControl *stoppingDistanceToggle = toggles["StoppingDistance"];
 
     if (isMetric) {
-      updateLabelGeneratorForControl(ceSpeedToggle, 0, 150, [](int value) { return QString::number(value) + " kph"; });
-      updateLabelGeneratorForControl(ceSpeedLeadToggle, 0, 150, [](int value) { return QString::number(value) + " kph"; });
-      updateLabelGeneratorForControl(offset1Toggle, 0, 150, [](int value) { return QString::number(value) + " kph"; });
-      updateLabelGeneratorForControl(offset2Toggle, 0, 150, [](int value) { return QString::number(value) + " kph"; });
-      updateLabelGeneratorForControl(offset3Toggle, 0, 150, [](int value) { return QString::number(value) + " kph"; });
-      updateLabelGeneratorForControl(offset4Toggle, 0, 150, [](int value) { return QString::number(value) + " kph"; });
-      updateLabelGeneratorForControl(stoppingDistanceToggle, 0, 5, [](int value) { return QString::number(value) + " meters"; });
-      updateTitleAndDescription(ceSignalToggle, "Turn Signal When Driving Below 90 kph", "Switch to 'Experimental Mode' when using turn signals below 90 kph to help assit with turns.");
-      updateTitleAndDescription(offset1Toggle, "Speed Limit Offset (0-34 kph)", "Set speed limit offset for limits between 0-34 kph.");
-      updateTitleAndDescription(offset2Toggle, "Speed Limit Offset (35-54 kph)", "Set speed limit offset for limits between 35-54 kph.");
-      updateTitleAndDescription(offset3Toggle, "Speed Limit Offset (55-64 kph)", "Set speed limit offset for limits between 55-64 kph.");
-      updateTitleAndDescription(offset4Toggle, "Speed Limit Offset (65-99 kph)", "Set speed limit offset for limits between 65-99 kph.");
+      ceSpeedToggle->updateControl(0, 150, "kph");
+      ceSpeedLeadToggle->updateControl(0, 150, "kph");
+      offset1Toggle->updateControl(0, 150, "kph");
+      offset2Toggle->updateControl(0, 150, "kph");
+      offset3Toggle->updateControl(0, 150, "kph");
+      offset4Toggle->updateControl(0, 150, "kph");
+      stoppingDistanceToggle->updateControl(0, 5, "meters");
+
+      ceSpeedToggle->setTitle("Turn Signal When Driving Below 90 kph");
+      offset1Toggle->setTitle("Speed Limit Offset (0-34 kph)");
+      offset2Toggle->setTitle("Speed Limit Offset (35-54 kph)");
+      offset3Toggle->setTitle("Speed Limit Offset (55-64 kph)");
+      offset4Toggle->setTitle("Speed Limit Offset (65-99 kph)");
+
+      ceSignalToggle->setDescription("Switch to 'Experimental Mode' when using turn signals below 90 kph to help assit with turns.");
+      offset1Toggle->setDescription("Set speed limit offset for limits between 0-34 kph.");
+      offset2Toggle->setDescription("Set speed limit offset for limits between 35-54 kph.");
+      offset3Toggle->setDescription("Set speed limit offset for limits between 55-64 kph.");
+      offset4Toggle->setDescription("Set speed limit offset for limits between 65-99 kph.");
     } else {
-      updateLabelGeneratorForControl(ceSpeedToggle, 0, 99, [](int value) { return QString::number(value) + " mph"; });
-      updateLabelGeneratorForControl(ceSpeedLeadToggle, 0, 99, [](int value) { return QString::number(value) + " mph"; });
-      updateLabelGeneratorForControl(offset1Toggle, 0, 99, [](int value) { return QString::number(value) + " mph"; });
-      updateLabelGeneratorForControl(offset2Toggle, 0, 99, [](int value) { return QString::number(value) + " mph"; });
-      updateLabelGeneratorForControl(offset3Toggle, 0, 99, [](int value) { return QString::number(value) + " mph"; });
-      updateLabelGeneratorForControl(offset4Toggle, 0, 99, [](int value) { return QString::number(value) + " mph"; });
-      updateLabelGeneratorForControl(stoppingDistanceToggle, 0, 10, [](int value) { return QString::number(value) + " feet"; });
-      updateTitleAndDescription(ceSignalToggle, "Turn Signal When Driving Below 55 mph", "Switch to 'Experimental Mode' when using turn signals below 55 mph to help assit with turns.");
-      updateTitleAndDescription(offset1Toggle, "Speed Limit Offset (0-34 mph)", "Set speed limit offset for limits between 0-34 mph.");
-      updateTitleAndDescription(offset2Toggle, "Speed Limit Offset (35-54 mph)", "Set speed limit offset for limits between 35-54 mph.");
-      updateTitleAndDescription(offset3Toggle, "Speed Limit Offset (55-64 mph)", "Set speed limit offset for limits between 55-64 mph.");
-      updateTitleAndDescription(offset4Toggle, "Speed Limit Offset (65-99 mph)", "Set speed limit offset for limits between 65-99 mph.");
+      ceSpeedToggle->updateControl(0, 99, "mph");
+      ceSpeedLeadToggle->updateControl(0, 99, "mph");
+      offset1Toggle->updateControl(0, 99, "mph");
+      offset2Toggle->updateControl(0, 99, "mph");
+      offset3Toggle->updateControl(0, 99, "mph");
+      offset4Toggle->updateControl(0, 99, "mph");
+      stoppingDistanceToggle->updateControl(0, 10, "feet");
+
+      ceSpeedToggle->setTitle("Turn Signal When Driving Below 55 mph");
+      offset1Toggle->setTitle("Speed Limit Offset (0-34 mph)");
+      offset2Toggle->setTitle("Speed Limit Offset (35-54 mph)");
+      offset3Toggle->setTitle("Speed Limit Offset (55-64 mph)");
+      offset4Toggle->setTitle("Speed Limit Offset (65-99 mph)");
+
+      ceSignalToggle->setDescription("Switch to 'Experimental Mode' when using turn signals below 55 mph to help assit with turns.");
+      offset1Toggle->setDescription("Set speed limit offset for limits between 0-34 mph.");
+      offset2Toggle->setDescription("Set speed limit offset for limits between 35-54 mph.");
+      offset3Toggle->setDescription("Set speed limit offset for limits between 55-64 mph.");
+      offset4Toggle->setDescription("Set speed limit offset for limits between 65-99 mph.");
     }
 
-    refreshToggleControl(toggles["CESignal"]);
-    refreshToggleControl(toggles["CESpeed"]);
-    refreshToggleControl(toggles["CESpeedLead"]);
-    refreshToggleControl(toggles["Offset1"]);
-    refreshToggleControl(toggles["Offset2"]);
-    refreshToggleControl(toggles["Offset3"]);
-    refreshToggleControl(toggles["Offset4"]);
-    refreshToggleControl(toggles["StoppingDistance"]);
+    ceSignalToggle->refresh();
+    ceSpeedToggle->refresh();
+    ceSpeedLeadToggle->refresh();
+    offset1Toggle->refresh();
+    offset2Toggle->refresh();
+    offset3Toggle->refresh();
+    offset4Toggle->refresh();
+    stoppingDistanceToggle->refresh();
 
     previousIsMetric = isMetric;
   }).detach();

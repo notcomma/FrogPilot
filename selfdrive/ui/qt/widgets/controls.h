@@ -247,101 +247,96 @@ class ParamValueControl : public ParamControl {
 
 public:
   ParamValueControl(const QString &param, const QString &title, const QString &desc, const QString &icon, 
-                    int minimumValue, int maximumValue, const std::function<QString(int)> &labelFormatter, QWidget *parent = nullptr)
-    : ParamControl(param, title, desc, icon, parent), key(param.toStdString()), 
-      minimumValue(minimumValue), maximumValue(maximumValue),
-      labelGenerator(labelFormatter), valueLabel(new QLabel(this)) {
-    setupLayout();
+                    int minValue, int maxValue, const std::map<int, QString> &valueLabels, 
+                    QWidget *parent = nullptr, const bool loop = true, const QString label = "")
+    : ParamControl(param, title, desc, icon, parent),
+      valueLabelMappings(valueLabels), labelText(label) {
+        key = param.toStdString();
+
+        valueLabel = new QLabel(this);
+        updateValueLabel();
+        hlayout->addWidget(valueLabel);
+
+        QPushButton *decrementButton = createButton("-", this);
+        QPushButton *incrementButton = createButton("+", this);
+
+        hlayout->addWidget(decrementButton);
+        hlayout->addWidget(incrementButton);
+
+        connect(decrementButton, &QPushButton::clicked, this, [=]() {
+          int value = atoi(params.get(key).c_str()) - 1;
+          if (loop && value < minValue) {
+            value = maxValue;
+          } else {
+            value = std::max(minValue, value);
+          }
+          params.put(key, std::to_string(value));
+          updateValueLabel();
+          emit valueChanged();
+        });
+
+        connect(incrementButton, &QPushButton::clicked, this, [=]() {
+          int value = atoi(params.get(key).c_str()) + 1;
+          if (loop && value > maxValue) {
+            value = minValue;
+          } else {
+            value = std::min(maxValue, value);
+          }
+          params.put(key, std::to_string(value));
+          updateValueLabel();
+          emit valueChanged();
+        });
+
+        toggle.hide();
+      }
+
+  void updateControl(int newMinValue, int newMaxValue, const QString &newLabel) {
+    minValue = newMinValue;
+    maxValue = newMaxValue;
+    labelText = newLabel;
   }
 
-  ParamValueControl(const QString &param, const QString &title, const QString &desc, const QString &icon, 
-                    int minimumValue, int maximumValue, const std::map<int, QString> &customLabels, QWidget *parent = nullptr, bool loop = true)
-    : ParamValueControl(param, title, desc, icon, minimumValue, maximumValue, [customLabels](int val) {
-                        auto it = customLabels.find(val);return it != customLabels.end() ? it->second : QString::number(val); 
-                        }, parent) {}
+  void updateValueLabel() {
+    int value = atoi(params.get(key).c_str());
+    auto it = valueLabelMappings.find(value);
+    QString text = it != valueLabelMappings.end() ? it->second : QString::number(value);
+    valueLabel->setText(text);
+    valueLabel->setStyleSheet("QLabel { color: #E0E879; }");
+  }
 
 signals:
   void valueChanged();
 
-public:
-  void refresh() {
-    value = std::clamp(std::stoi(params.get(key)), minimumValue, maximumValue);
-    updateValueLabel();
-  }
-
-  void updateLabelGenerator(int minVal, int maxVal, std::function<QString(int)> newLabelFormatter) {
-    minimumValue = minVal;
-    maximumValue = maxVal;
-    labelGenerator = std::move(newLabelFormatter);
-    refresh();
-  }
-
-  void setTitle(const QString &title) {
-    title_label->setText(title);
-  }
-
-protected:
-  void showEvent(QShowEvent *event) override {
-    ParamControl::showEvent(event);
-    refresh();
-  }
-
 private:
-  void setupLayout() {
-    hlayout->addWidget(valueLabel);
-    hlayout->addSpacing(10);
-    hlayout->addWidget(createButton("-", [this]{ adjustValue(-1); }));
-    hlayout->addSpacing(10);
-    hlayout->addWidget(createButton("+", [this]{ adjustValue(1); }));
-    toggle.hide();
-  }
-
-  QPushButton *createButton(const QString &text, std::function<void()> slot) {
-    QPushButton *button = new QPushButton(text, this);
-    button->setFixedSize(150, 100);
-    button->setStyleSheet(buttonStyle);
-    button->setAutoRepeat(true);
-    button->setAutoRepeatInterval(150);
-    connect(button, &QPushButton::clicked, this, slot);
-    return button;
-  }
-
-  void adjustValue(int delta) {
-    value = loop ? (value + delta > maximumValue ? minimumValue : value + delta < minimumValue ? maximumValue : value + delta)
-                 : std::clamp(value + delta, minimumValue, maximumValue);
-    updateValueLabel();
-    emit valueChanged();
-  }
-
-  void updateValueLabel() {
-    valueLabel->setText(labelGenerator(value));
-    valueLabel->setStyleSheet("QLabel { color: #E0E879; }");
-    params.putInt(key, value);
-  }
-
-  bool loop;
-  int value;
-  int minimumValue;
-  int maximumValue;
-  std::function<QString(int)> labelGenerator;
-  std::string key;
+  int minValue;
+  int maxValue;
   QLabel *valueLabel;
+  QString labelText;
+  std::map<int, QString> valueLabelMappings;
+  std::string key;
   Params params;
 
-  const QString buttonStyle = R"(
-    QPushButton {
-      border-radius: 50px;
-      font-size: 50px;
-      font-weight: 500;
-      height: 100px;
-      padding: 0 25 0 25;
-      color: #E4E4E4;
-      background-color: #393939;
-    }
-    QPushButton:pressed {
-      background-color: #4a4a4a;
-    }
-  )";
+  QPushButton *createButton(const QString &text, QWidget *parent) {
+    QPushButton *button = new QPushButton(text, parent);
+    button->setFixedSize(150, 100);
+    button->setAutoRepeat(true);
+    button->setAutoRepeatInterval(150);
+    button->setStyleSheet(R"(
+      QPushButton {
+        border-radius: 50px;
+        font-size: 50px;
+        font-weight: 500;
+        height: 100px;
+        padding: 0 25 0 25;
+        color: #E4E4E4;
+        background-color: #393939;
+      }
+      QPushButton:pressed {
+        background-color: #4a4a4a;
+      }
+    )");
+    return button;
+  }
 };
 
 class ButtonParamControl : public AbstractControl {

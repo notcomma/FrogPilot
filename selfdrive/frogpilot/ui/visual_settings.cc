@@ -61,7 +61,8 @@ FrogPilotVisualsPanel::FrogPilotVisualsPanel(SettingsWindow *parent) : ListWidge
       });
       toggle = customThemeToggle;
     } else if (param == "CustomColors" || param == "CustomIcons" || param == "CustomSignals" || param == "CustomSounds") {
-      toggle = new ParamValueControl(param, title, desc, icon, 0, 3, {{0, "Stock"}, {1, "Frog"}, {2, "Tesla"}, {3, "Stalin"}}, this);
+      std::map<int, QString> themeLabels = {{0, "Stock"}, {1, "Frog"}, {2, "Tesla"}, {3, "Stalin"}};
+      toggle = new ParamValueControl(param, title, desc, icon, 0, 3, themeLabels, this);
 
     } else if (param == "CameraView") {
       toggle = new ParamValueControl(param, title, desc, icon, 0, 3, {{0, "Auto"}, {1, "Standard"}, {2, "Wide"}, {3, "Driver"}}, this);
@@ -86,15 +87,18 @@ FrogPilotVisualsPanel::FrogPilotVisualsPanel(SettingsWindow *parent) : ListWidge
       });
       toggle = modelUIToggle;
     } else if (param == "LaneLinesWidth" || param == "RoadEdgesWidth") {
-      toggle = new ParamValueControl(param, title, desc, icon, 0, 24, [](int value) {return QString::number(value) + " inches";}, this);
+      toggle = new ParamValueControl(param, title, desc, icon, 0, 99, std::map<int, QString>(), this, false, "inches");
     } else if (param == "PathEdgeWidth") {
-      toggle = new ParamValueControl(param, title, desc, icon, 0, 100, [](int value) {return QString::number(value) + "%";}, this);
+      toggle = new ParamValueControl(param, title, desc, icon, 0, 99, std::map<int, QString>(), this, false, "%");
     } else if (param == "PathWidth") {
-      toggle = new ParamValueControl(param, title, desc, icon, 0, 100, [](int value) {return QString::number(value / 10.0) + " feet";}, this);
+      toggle = new ParamValueControl(param, title, desc, icon, 0, 99, std::map<int, QString>(), this, false, "feet");
 
     } else if (param == "ScreenBrightness") {
-      auto brightnessLabelGenerator = [](int value) -> QString {return value == 0 ? "Screen Off" : value == 101 ? "Auto" : QString::number(value) + "%";};
-      toggle = new ParamValueControl(param, title, desc, icon, 0, 101, brightnessLabelGenerator, this);
+      std::map<int, QString> brightnessLabels;
+      for (int i = 0; i <= 101; ++i) {
+        brightnessLabels[i] = i == 0 ? "Screen Off" : i == 101 ? "Auto" : QString::number(i) + "%";
+      }
+      toggle = new ParamValueControl(param, title, desc, icon, 0, 101, brightnessLabels, this, false);
 
     } else if (param == "WheelIcon") {
       std::map<int, QString> steeringWheelLabels = {{0, "Stock"}, {1, "Lexus"}, {2, "Toyota"}, {3, "Frog"}, {4, "Rocket"}, {5, "Hyundai"}, {6, "Stalin"}};
@@ -116,16 +120,6 @@ FrogPilotVisualsPanel::FrogPilotVisualsPanel(SettingsWindow *parent) : ListWidge
       }
       paramsMemory.putBool("FrogPilotTogglesUpdated", true);
     });
-
-    if (ParamValueControl *paramValueToggle = static_cast<ParamValueControl *>(toggle)) {
-      connect(paramValueToggle, &ParamValueControl::valueChanged, this, [this]() {
-        if (toggles.find("ScreenBrightness") != toggles.end()) {
-          uiState()->scene.screen_brightness = params.getInt("ScreenBrightness");
-        }
-
-        paramsMemory.putBool("FrogPilotTogglesUpdated", true);
-      });
-    }
   }
 
   customOnroadUIKeys = {"AdjacentPath", "BlindSpotPath", "ShowFPS", "LeadInfo", "RoadNameUI", "RotatingWheel"};
@@ -147,20 +141,6 @@ void FrogPilotVisualsPanel::updateMetric() {
 
     if (previousIsMetric == isMetric) return;
 
-    const auto refreshToggleControl = [](ToggleControl *control) {
-      if (ParamManageControl *paramManageControl = dynamic_cast<ParamManageControl*>(control)) {
-        paramManageControl->refresh();
-      } else if (ParamValueControl *paramValueControl = dynamic_cast<ParamValueControl*>(control)) {
-        paramValueControl->refresh();
-      }
-    };
-
-    const auto updateLabelGeneratorForControl = [](ToggleControl *control, int minVal, int maxVal, std::function<QString(int)> labelFormatter) {
-      if (ParamValueControl *paramValueControl = dynamic_cast<ParamValueControl*>(control)) {
-        paramValueControl->updateLabelGenerator(minVal, maxVal, labelFormatter);
-      }
-  };
-
     if (isMetric != previousIsMetric) {
       const double distanceConversion = isMetric ? INCH_TO_CM : CM_TO_INCH;
       const double speedConversion = isMetric ? FOOT_TO_METER : METER_TO_FOOT;
@@ -169,27 +149,29 @@ void FrogPilotVisualsPanel::updateMetric() {
       params.putInt("PathWidth", std::nearbyint(params.getInt("PathWidth") * speedConversion));
     }
 
-    ToggleControl *laneLinesWidthToggle = toggles["LaneLinesWidth"];
-    ToggleControl *roadEdgesWidthToggle = toggles["RoadEdgesWidth"];
-    ToggleControl *pathWidthToggle = toggles["PathWidth"];
+    ParamValueControl *laneLinesWidthToggle = toggles["LaneLinesWidth"];
+    ParamValueControl *roadEdgesWidthToggle = toggles["RoadEdgesWidth"];
+    ParamValueControl *pathWidthToggle = toggles["PathWidth"];
 
     if (isMetric) {
       laneLinesWidthToggle->setDescription("Customize the lane line width.\n\nDefault matches the Vienna average of 10 centimeters.");
       roadEdgesWidthToggle->setDescription("Customize the road edges width.\n\nDefault is 1/2 of the Vienna average lane line width of 10 centimeters.");
-      updateLabelGeneratorForControl(laneLinesWidthToggle, 0, 60, [](int value) { return QString::number(value) + " centimeters"; });
-      updateLabelGeneratorForControl(roadEdgesWidthToggle, 0, 60, [](int value) { return QString::number(value) + " centimeters"; });
-      updateLabelGeneratorForControl(pathWidthToggle, 0, 30, [](int value) { return QString::number(value / 10.0) + " meters"; });
+
+      laneLinesWidthToggle->updateControl(0, 60, "centimeters");
+      roadEdgesWidthToggle->updateControl(0, 60, "centimeters");
+      pathWidthToggle->updateControl(0, 30, "meters");
     } else {
       laneLinesWidthToggle->setDescription("Customize the lane line width.\n\nDefault matches the MUTCD average of 4 inches.");
       roadEdgesWidthToggle->setDescription("Customize the road edges width.\n\nDefault is 1/2 of the MUTCD average lane line width of 4 inches.");
-      updateLabelGeneratorForControl(laneLinesWidthToggle, 0, 24, [](int value) { return QString::number(value) + " inches"; });
-      updateLabelGeneratorForControl(roadEdgesWidthToggle, 0, 24, [](int value) { return QString::number(value) + " inches"; });
-      updateLabelGeneratorForControl(pathWidthToggle, 0, 100, [](int value) { return QString::number(value / 10.0) + " feet"; });
+
+      laneLinesWidthToggle->updateControl(0, 24, "inches");
+      roadEdgesWidthToggle->updateControl(0, 24, "inches");
+      pathWidthToggle->updateControl(0, 100, "feet");
     }
 
-    refreshToggleControl(toggles["LaneLinesWidth"]);
-    refreshToggleControl(toggles["RoadEdgesWidth"]);
-    refreshToggleControl(toggles["PathWidth"]);
+    laneLinesWidthToggle->refresh();
+    roadEdgesWidthToggle->refresh();
+    pathWidthToggle->refresh();
 
     previousIsMetric = isMetric;
   }).detach();
