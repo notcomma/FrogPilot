@@ -259,6 +259,7 @@ static void update_state(UIState *s) {
       scene.speed_limit = frogpilotLongitudinalPlan.getSlcSpeedLimit();
       scene.speed_limit_offset = frogpilotLongitudinalPlan.getSlcSpeedLimitOffset();
       scene.speed_limit_overridden = frogpilotLongitudinalPlan.getSlcOverridden();
+      scene.speed_limit_overridden_speed = frogpilotLongitudinalPlan.getSlcOverriddenSpeed();
     }
     scene.vtsc_offset = frogpilotLongitudinalPlan.getVtscOffset();
   }
