@@ -286,7 +286,7 @@ QString calculateETA(int totalFiles, int downloadedFiles, const std::chrono::ste
     totalWeight += weight;
   }
 
-  double averageSpeed = totalWeight > 0 ? weightedSpeedSum / totalWeight : 0.0;
+  double averageSpeed = totalWeight > 0 ? weightedSpeedSum / totalWeight : (speedSamples.empty() ? 0.0 : speedSamples.back().first);
   if (averageSpeed <= 0.0) return "Calculating...";
 
   long remainingFiles = totalFiles - downloadedFiles;
