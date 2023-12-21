@@ -132,6 +132,7 @@ FrogPilotVisualsPanel::FrogPilotVisualsPanel(SettingsWindow *parent) : ListWidge
 
   hideSubToggles();
   setDefaults();
+  updateMetric();
 }
 
 void FrogPilotVisualsPanel::updateMetric() {

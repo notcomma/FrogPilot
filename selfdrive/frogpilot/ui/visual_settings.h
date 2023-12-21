@@ -24,8 +24,8 @@ private:
 
   std::map<std::string, ParamControl*> toggles;
 
-  bool isMetric;
-
   Params params;
   Params paramsMemory{"/dev/shm/params"};
+
+  bool isMetric = params.getBool("IsMetric");
 };

@@ -114,6 +114,24 @@ private:
   QPushButton btn;
 };
 
+class ButtonIconControl : public AbstractControl {
+  Q_OBJECT
+
+public:
+  ButtonIconControl(const QString &title, const QString &text, const QString &desc = "", const QString &icon = "", QWidget *parent = nullptr);
+  inline void setText(const QString &text) { btn.setText(text); }
+  inline QString text() const { return btn.text(); }
+
+signals:
+  void clicked();
+
+public slots:
+  void setEnabled(bool enabled) { btn.setEnabled(enabled); }
+
+private:
+  QPushButton btn;
+};
+
 class ToggleControl : public AbstractControl {
   Q_OBJECT
 
@@ -209,7 +227,6 @@ public:
     manageButton->setVisible(params.getBool(key));
   }
 
-protected:
   void showEvent(QShowEvent *event) override {
     ParamControl::showEvent(event);
     refresh();
@@ -229,97 +246,112 @@ class ParamValueControl : public ParamControl {
 
 public:
   ParamValueControl(const QString &param, const QString &title, const QString &desc, const QString &icon, 
-                    int minimumValue, int maximumValue, const std::function<QString(int)>& labelFormatter, QWidget *parent = nullptr, bool loop = false)
-    : ParamControl(param, title, desc, icon, parent), key(param.toStdString()), 
-      minimumValue(minimumValue), maximumValue(maximumValue), loop(loop),
-      labelGenerator(labelFormatter), valueLabel(new QLabel(this)) {
-    value = std::clamp(std::stoi(params.get(key)), minimumValue, maximumValue);
-    setupLayout();
-    updateValueLabel();
+                    const int &minValue, const int &maxValue, const std::map<int, QString> &valueLabels, 
+                    QWidget *parent = nullptr, const bool &loop = true, const QString &label = "", const int &division = 1)
+    : ParamControl(param, title, desc, icon, parent),
+      minValue(minValue), maxValue(maxValue), valueLabelMappings(valueLabels), loop(loop), labelText(label), division(division) {
+        key = param.toStdString();
+
+        valueLabel = new QLabel(this);
+        hlayout->addWidget(valueLabel);
+
+        QPushButton *decrementButton = createButton("-", this);
+        QPushButton *incrementButton = createButton("+", this);
+
+        hlayout->addWidget(decrementButton);
+        hlayout->addWidget(incrementButton);
+
+        connect(decrementButton, &QPushButton::clicked, this, [=]() {
+          updateValue(-1);
+        });
+
+        connect(incrementButton, &QPushButton::clicked, this, [=]() {
+          updateValue(1);
+        });
+
+        toggle.hide();
+      }
+
+  void updateValue(int increment) {
+    value = value + increment;
+
+    if (loop) {
+      if (value < minValue) value = maxValue;
+      else if (value > maxValue) value = minValue;
+    } else {
+      value = std::max(minValue, std::min(maxValue, value));
+    }
+
+    params.putInt(key, value);
+    refresh();
+    emit buttonPressed();
+    emit valueChanged(value);
   }
 
-  ParamValueControl(const QString &param, const QString &title, const QString &desc, const QString &icon, 
-                    int minimumValue, int maximumValue, const std::map<int, QString> &customLabels, QWidget *parent = nullptr, bool loop = true)
-    : ParamValueControl(param, title, desc, icon, minimumValue, maximumValue, 
-                        [customLabels](int val) {
-                          auto it = customLabels.find(val);
-                          return it != customLabels.end() ? it->second : QString::number(val);
-                        }, parent, loop) {}
-
-signals:
-  void valueChanged();
-
-public:
   void refresh() {
-    value = std::clamp(std::stoi(params.get(key)), minimumValue, maximumValue);
-    updateValueLabel();
+    value = params.getInt(key);
+
+    QString text;
+    auto it = valueLabelMappings.find(value);
+    if (division > 1) {
+      text = QString::number(value / (division * 1.0), 'g');
+    } else {
+      text = it != valueLabelMappings.end() ? it->second : QString::number(value);
+    }
+    if (!labelText.isEmpty()) {
+      text += labelText;
+    }
+    valueLabel->setText(text);
+    valueLabel->setStyleSheet("QLabel { color: #E0E879; }");
   }
 
-  void updateLabelGenerator(int minVal, int maxVal, std::function<QString(int)> newLabelFormatter) {
-    minimumValue = minVal;
-    maximumValue = maxVal;
-    labelGenerator = std::move(newLabelFormatter);
+  void updateControl(int newMinValue, int newMaxValue, const QString &newLabel) {
+    minValue = newMinValue;
+    maxValue = newMaxValue;
+    labelText = newLabel;
+  }
+
+  void showEvent(QShowEvent *event) override {
     refresh();
   }
 
+signals:
+  void buttonPressed();
+  void valueChanged(int value);
+
 private:
-  void setupLayout() {
-    hlayout->setContentsMargins(0, 0, 10, 0);
-    hlayout->setSpacing(10);
-    hlayout->addWidget(valueLabel);
-    hlayout->addSpacing(10);
-    hlayout->addWidget(createButton("-", [this]{ adjustValue(-1); }));
-    hlayout->addSpacing(10);
-    hlayout->addWidget(createButton("+", [this]{ adjustValue(1); }));
-    toggle.hide();
-  }
-
-  QPushButton *createButton(const QString &text, std::function<void()> slot) {
-    QPushButton *button = new QPushButton(text, this);
-    button->setFixedSize(150, 100);
-    button->setStyleSheet(buttonStyle);
-    button->setAutoRepeat(true);
-    button->setAutoRepeatInterval(150);
-    connect(button, &QPushButton::clicked, this, slot);
-    return button;
-  }
-
-  void adjustValue(int delta) {
-    value = loop ? (value + delta > maximumValue ? minimumValue : value + delta < minimumValue ? maximumValue : value + delta)
-                 : std::clamp(value + delta, minimumValue, maximumValue);
-    updateValueLabel();
-    emit valueChanged();
-  }
-
-  void updateValueLabel() {
-    valueLabel->setText(labelGenerator(value));
-    valueLabel->setStyleSheet("QLabel { color: #E0E879; }");
-    params.putInt(key, value);
-  }
-
   bool loop;
+  int division;
+  int maxValue;
+  int minValue;
   int value;
-  int minimumValue;
-  int maximumValue;
-  std::function<QString(int)> labelGenerator;
-  std::string key;
   QLabel *valueLabel;
+  QString labelText;
+  std::map<int, QString> valueLabelMappings;
+  std::string key;
   Params params;
 
-  const QString buttonStyle = R"(
-    QPushButton {
-      border-radius: 50px;
-      font-size: 50px;
-      font-weight: 500;
-      height: 100px;
-      padding: 0 25 0 25;
-      color: #E4E4E4;
-      background-color: #393939;
-    }
-    QPushButton:pressed {
-      background-color: #4a4a4a;
-    }
-  )";
+  QPushButton *createButton(const QString &text, QWidget *parent) {
+    QPushButton *button = new QPushButton(text, parent);
+    button->setFixedSize(150, 100);
+    button->setAutoRepeat(true);
+    button->setAutoRepeatInterval(150);
+    button->setStyleSheet(R"(
+      QPushButton {
+        border-radius: 50px;
+        font-size: 50px;
+        font-weight: 500;
+        height: 100px;
+        padding: 0 25 0 25;
+        color: #E4E4E4;
+        background-color: #393939;
+      }
+      QPushButton:pressed {
+        background-color: #4a4a4a;
+      }
+    )");
+    return button;
+  }
 };
 
 class ButtonParamControl : public AbstractControl {
